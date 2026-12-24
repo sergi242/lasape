@@ -3,7 +3,28 @@
 - `server/` : API Node/TypeScript (Fastify) + PostgreSQL
 - `app/` : application Expo (React Native), un seul code pour Android, iOS et web
 
-## Démarrer
+## Essayer (démo, une seule commande)
+
+Il faut seulement [Node.js 22 ou plus](https://nodejs.org) et Git. PostgreSQL est téléchargé automatiquement.
+
+```bash
+node demo.mjs
+```
+
+Puis ouvrir http://localhost:8081. Comptes (mot de passe `demo1234`) :
+
+| Rôle | Téléphone |
+|---|---|
+| Admin | `+242060000001` |
+| Vendeur | `+242060000002` |
+| Client | `+242060000003` |
+| Livreur | `+242060000004` |
+
+Sur un téléphone : même Wi-Fi que l'ordinateur, puis scanner le QR code avec Expo Go.
+Sous Windows, ne pas lancer le terminal « en administrateur » (PostgreSQL le refuse).
+La démo est accessible sur le réseau local avec ces mots de passe connus : réseau de confiance uniquement.
+
+## Démarrer (développement)
 
 API (Node 22 et PostgreSQL requis) :
 

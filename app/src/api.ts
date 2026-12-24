@@ -1,7 +1,11 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? (Platform.OS === 'android' ? 'http://10.0.2.2:3000' : 'http://localhost:3000');
+// En développement, l'API tourne sur la même machine que le serveur Expo :
+// un vrai téléphone la trouve donc sans configuration.
+const devHost = Platform.OS === 'web' ? undefined : Constants.expoConfig?.hostUri?.split(':')[0];
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${devHost ?? 'localhost'}:3000`;
 
 const KEY = 'lasape_token';
 export const tokenStore = {
