@@ -6,7 +6,7 @@ export default function Layout() {
   return (
     <SessionProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerBackTitle: 'Retour' }}>
+      <Stack screenOptions={{ headerBackTitle: 'Retour', headerTitleStyle: { fontWeight: '800' } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="product/[id]" options={{ title: 'Article' }} />
         <Stack.Screen name="order/[id]" options={{ title: 'Commande' }} />

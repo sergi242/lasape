@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 import { api, tokenStore } from './api';
-import type { User } from './types';
+import type { CartItem, Product, User } from './types';
 
 type Config = { currency: string; deliveryFee: number; momoMode: 'mock' | 'mtn' };
 type Session = {
@@ -10,6 +10,10 @@ type Session = {
   signIn: (path: '/auth/login' | '/auth/register', body: object) => Promise<void>;
   signOut: () => Promise<void>;
   reload: () => Promise<void>;
+  cartCount: number;
+  setCart: (items: CartItem[]) => void;
+  favorites: number[];
+  toggleFavorite: (id: number) => Promise<void>;
 };
 
 const Ctx = createContext<Session>(null!);
@@ -19,6 +23,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
   const [config, setConfig] = useState<Config>({ currency: 'XAF', deliveryFee: 0, momoMode: 'mock' });
+
+  const [cartCount, setCartCount] = useState(0);
+  const [favorites, setFavorites] = useState<number[]>([]);
+  const setCart = (items: CartItem[]) => setCartCount(items.reduce((t, i) => t + i.quantity, 0));
+
+  useEffect(() => {
+    setCartCount(0);
+    setFavorites([]);
+    if (!user) return;
+    api<CartItem[]>('/cart').then(setCart).catch(() => {});
+    api<Product[]>('/favorites').then((list) => setFavorites(list.map((p) => p.id))).catch(() => {});
+  }, [user?.id]);
+
+  const toggleFavorite = async (id: number) => {
+    const on = favorites.includes(id);
+    await api(`/favorites/${id}`, on ? 'DELETE' : 'PUT');
+    setFavorites((list) => (on ? list.filter((x) => x !== id) : [...list, id]));
+  };
 
   const reload = async () => {
     if (!(await tokenStore.get())) return setUser(null);
@@ -48,7 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  return <Ctx.Provider value={{ user, ready, config, signIn, signOut, reload }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, ready, config, signIn, signOut, reload, cartCount, setCart, favorites, toggleFavorite }}>{children}</Ctx.Provider>;
 }
 
 export const money = (n: number, currency: string) =>
