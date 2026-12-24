@@ -14,6 +14,8 @@ const product = z.object({
   description: z.string().max(3000).default(''),
   categoryId: id,
   price: z.number().int().positive().max(100_000_000),
+  // Ancien prix, affiché barré : doit être supérieur au prix.
+  oldPrice: z.number().int().positive().max(100_000_000).nullish(),
   images: z.array(z.string().regex(/^\/uploads\/[\w-]+\.(jpg|png|webp)$/)).max(8).default([]),
   variants: z
     .array(z.object({ size: z.string().trim().min(1).max(20), color: z.string().trim().min(1).max(30), stock: z.number().int().min(0).max(100_000) }))
@@ -21,7 +23,7 @@ const product = z.object({
     .max(100),
 });
 
-const LIST = `SELECT p.id, p.title, p.price, p.images, p.category_id, p.seller_id, u.name AS seller_name,
+const LIST = `SELECT p.id, p.title, p.price, p.old_price, p.images, p.category_id, p.seller_id, u.name AS seller_name,
   COALESCE((SELECT round(avg(rating),1) FROM reviews r WHERE r.product_id=p.id),0)::float AS rating,
   (SELECT count(*) FROM reviews r WHERE r.product_id=p.id)::int AS review_count,
   COALESCE((SELECT sum(stock) FROM variants v WHERE v.product_id=p.id),0)::int AS stock
@@ -36,7 +38,10 @@ function imageType(buf: Buffer) {
 
 export default async function catalog(app: FastifyInstance) {
   app.get('/config', async () => ({ currency: config.currency, deliveryFee: config.deliveryFee, momoMode: config.momo.mode }));
-  app.get('/categories', () => q('SELECT id, name FROM categories ORDER BY id'));
+  app.get('/categories', () =>
+    q(`SELECT c.id, c.name, (SELECT p.images[1] FROM products p WHERE p.category_id=c.id AND p.active AND cardinality(p.images)>0 ORDER BY p.id DESC LIMIT 1) AS image
+       FROM categories c ORDER BY c.id`),
+  );
 
   app.get('/products', async (req) => {
     const f = z
@@ -47,6 +52,7 @@ export default async function catalog(app: FastifyInstance) {
         max: z.coerce.number().int().min(0).optional(),
         size: z.string().max(20).optional(),
         sort: z.enum(['new', 'price_asc', 'price_desc']).default('new'),
+        deals: z.coerce.boolean().optional(),
         page: id.default(1),
       })
       .parse(req.query);
@@ -54,6 +60,7 @@ export default async function catalog(app: FastifyInstance) {
     const params: unknown[] = [];
     const add = (cond: (n: string) => string, value: unknown) => where.push(cond(`$${params.push(value)}`));
     if (f.search) add((n) => `(p.title ILIKE ${n} OR p.description ILIKE ${n})`, `%${f.search.replace(/[\\%_]/g, '\\$&')}%`);
+    if (f.deals) where.push('p.old_price > p.price');
     if (f.category) add((n) => `p.category_id=${n}`, f.category);
     if (f.min !== undefined) add((n) => `p.price>=${n}`, f.min);
     if (f.max !== undefined) add((n) => `p.price<=${n}`, f.max);
@@ -87,14 +94,15 @@ export default async function catalog(app: FastifyInstance) {
     const b = product.parse(body);
     return tx(async (c) => {
       if (!(await q('SELECT 1 FROM categories WHERE id=$1', [b.categoryId], c)).length) throw new HttpError(400, 'Catégorie inconnue');
-      const values = [b.title, b.description, b.categoryId, b.price, b.images];
+      if (b.oldPrice && b.oldPrice <= b.price) throw new HttpError(400, 'L’ancien prix doit être supérieur au prix');
+      const values = [b.title, b.description, b.categoryId, b.price, b.images, b.oldPrice ?? null];
       const [row] = pid
         ? await q(
-            `UPDATE products SET title=$1, description=$2, category_id=$3, price=$4, images=$5 WHERE id=$6 AND seller_id=$7 AND active RETURNING id`,
+            `UPDATE products SET title=$1, description=$2, category_id=$3, price=$4, images=$5, old_price=$6 WHERE id=$7 AND seller_id=$8 AND active RETURNING id`,
             [...values, pid, sellerId],
             c,
           )
-        : await q(`INSERT INTO products (title, description, category_id, price, images, seller_id) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [...values, sellerId], c);
+        : await q(`INSERT INTO products (title, description, category_id, price, images, old_price, seller_id) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`, [...values, sellerId], c);
       if (!row) throw new HttpError(404, 'Article introuvable');
       const keep: number[] = [];
       for (const v of b.variants) {

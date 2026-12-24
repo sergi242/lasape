@@ -15,6 +15,7 @@ function Edit() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
+  const [oldPrice, setOldPrice] = useState('');
   const [categoryId, setCategoryId] = useState<number>();
   const [images, setImages] = useState<string[]>([]);
   const [rows, setRows] = useState<Row[]>([{ size: '', color: '', stock: '1' }]);
@@ -27,6 +28,7 @@ function Edit() {
       setTitle(p.title);
       setDescription(p.description);
       setPrice(String(p.price));
+      setOldPrice(p.old_price ? String(p.old_price) : '');
       setCategoryId(p.category_id);
       setImages(p.images);
       setRows(p.variants.map((v) => ({ size: v.size, color: v.color, stock: String(v.stock) })));
@@ -52,6 +54,7 @@ function Edit() {
       await api(id ? `/products/${id}` : '/products', id ? 'PUT' : 'POST', {
         title, description, categoryId, images,
         price: Number(price),
+        oldPrice: oldPrice ? Number(oldPrice) : null,
         variants: rows.map((r) => ({ size: r.size, color: r.color, stock: Number(r.stock) })),
       });
       router.back();
@@ -62,6 +65,7 @@ function Edit() {
       <Input placeholder="Nom de l’article" value={title} onChangeText={setTitle} />
       <Input placeholder="Description" multiline value={description} onChangeText={setDescription} />
       <Input placeholder="Prix (FCFA)" keyboardType="number-pad" value={price} onChangeText={(v) => setPrice(v.replace(/\D/g, ''))} />
+      <Input placeholder="Ancien prix (promo, facultatif)" keyboardType="number-pad" value={oldPrice} onChangeText={(v) => setOldPrice(v.replace(/\D/g, ''))} />
       <Text style={s.h2}>Catégorie</Text>
       <View style={s.row}>{categories.data?.map((c) => <Chip key={c.id} label={c.name} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}</View>
       <Text style={s.h2}>Photos</Text>

@@ -1,0 +1,37 @@
+import { Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { api } from '../../api';
+import { useSession } from '../../session';
+import { colors, Empty, Icon, Loading, RequireUser, s, Screen, useLoad } from '../../ui';
+import type { Notification } from '../../types';
+
+function List() {
+  const { user, setUnread } = useSession();
+  const { data, error } = useLoad(async () => {
+    const list = await api<Notification[]>('/notifications');
+    await api('/notifications/read', 'POST');
+    setUnread(0);
+    return list;
+  });
+  if (!data) return <Loading error={error} />;
+  if (!data.length) return <Empty icon="notifications-outline" title="Aucune notification." />;
+  const open = (n: Notification) => {
+    if (n.order_id) router.push(`/order/${n.order_id}`);
+    else if (user?.role === 'seller') router.push('/seller');
+    else if (user?.role === 'courier') router.push('/courier');
+  };
+  return (
+    <Screen>
+      {data.map((n) => (
+        <Pressable key={n.id} style={[s.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }, !n.read && { backgroundColor: colors.accentSoft }]} onPress={() => open(n)}>
+          <Icon name="notifications" color={colors.accent} />
+          <View style={{ flex: 1 }}>
+            <Text>{n.message}</Text>
+            <Text style={[s.muted, { fontSize: 12 }]}>{new Date(n.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</Text>
+          </View>
+        </Pressable>
+      ))}
+    </Screen>
+  );
+}
+export default () => <RequireUser><List /></RequireUser>;

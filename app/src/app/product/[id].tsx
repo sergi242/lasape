@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Share, Text, useWindowDimensions, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../../api';
+import { discount } from '../../ProductGrid';
 import { money, useSession } from '../../session';
-import { Button, Chip, colors, IconButton, Input, Loading, notify, Photo, s, Screen, useAction, useLoad } from '../../ui';
+import { Button, CartButton, Chip, colors, Icon, IconButton, Input, Loading, notify, Photo, s, Screen, useAction, useLoad } from '../../ui';
 import type { CartItem, ProductDetail } from '../../types';
 
 export default function ProductScreen() {
@@ -16,6 +18,7 @@ export default function ProductScreen() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const { busy, run } = useAction();
+  const insets = useSafeAreaInsets();
   const width = Math.min(useWindowDimensions().width, 720) - 32;
   if (!p) return <Loading error={error} />;
 
@@ -25,38 +28,40 @@ export default function ProductScreen() {
   const sizes = [...new Set(p.variants.map((v) => v.size))];
   const inStock = (sz: string) => p.variants.some((v) => v.size === sz && v.stock > 0 && (!selectedColor || v.color === selectedColor));
   const variant = p.variants.find((v) => v.color === selectedColor && v.size === size && v.stock > 0);
-  const needUser = (fn: () => Promise<unknown>) => () => (user ? run(fn) : router.push('/profile'));
+  const needUser = (fn: () => Promise<unknown>) => () => (user ? run(fn) : router.push('/welcome'));
   const images = p.images.length ? p.images : [undefined];
+  // extra = 0 : « Acheter maintenant » garde la quantité déjà au panier (au moins 1).
+  const add = async (extra: number) => {
+    const cart = await api<CartItem[]>('/cart');
+    const current = cart.find((i) => i.variant_id === variant!.id)?.quantity ?? 0;
+    setCart(await api<CartItem[]>(`/cart/${variant!.id}`, 'PUT', { quantity: Math.max(1, current + extra) }));
+  };
 
   return (
     <Screen
       footer={
-        <View style={[s.row, { flexWrap: 'nowrap' }]}>
-          <IconButton
-            icon={favorite ? 'heart' : 'heart-outline'}
-            color={favorite ? colors.accent : colors.primary}
-            label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-            disabled={busy}
-            onPress={needUser(() => toggleFavorite(p.id))}
+        <>
+          <Button
+            title={!p.stock ? 'Épuisé' : variant ? 'Ajouter au panier' : 'Choisissez taille et couleur'}
+            disabled={busy || !variant}
+            onPress={needUser(async () => {
+              await add(1);
+              notify('Ajouté au panier');
+            })}
           />
-          <View style={{ flex: 1 }}>
-            <Button
-              title={!p.stock ? 'Épuisé' : variant ? 'Ajouter au panier' : 'Choisissez taille et couleur'}
-              icon="bag-add-outline"
-              variant="accent"
-              disabled={busy || !variant}
-              onPress={needUser(async () => {
-                const cart = await api<CartItem[]>('/cart');
-                const current = cart.find((i) => i.variant_id === variant!.id)?.quantity ?? 0;
-                setCart(await api<CartItem[]>(`/cart/${variant!.id}`, 'PUT', { quantity: current + 1 }));
-                notify('Ajouté au panier');
-              })}
-            />
-          </View>
-        </View>
+          <Button
+            title="Acheter maintenant"
+            variant="outline"
+            disabled={busy || !variant}
+            onPress={needUser(async () => {
+              await add(0);
+              router.push(`/checkout?ids=${variant!.id}`);
+            })}
+          />
+        </>
       }
     >
-      <View>
+      <View style={{ marginTop: insets.top }}>
         <ScrollView
           horizontal
           pagingEnabled
@@ -72,12 +77,34 @@ export default function ProductScreen() {
             {slide + 1} / {images.length}
           </Text>
         )}
+        <View style={{ position: 'absolute', top: 10, left: 10, right: 10, flexDirection: 'row', justifyContent: 'space-between' }}>
+          <IconButton icon="arrow-back" label="Retour" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+          <View style={s.row}>
+            <IconButton icon={favorite ? 'heart' : 'heart-outline'} color={favorite ? colors.danger : colors.primary} label={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'} onPress={needUser(() => toggleFavorite(p.id))} />
+            <IconButton icon="share-outline" label="Partager" onPress={() => Share.share({ message: `${p.title} — ${money(p.price, config.currency)} sur La Sape` }).catch(() => notify('Partage indisponible sur cet appareil'))} />
+            <CartButton />
+          </View>
+        </View>
       </View>
 
       <View style={s.card}>
-        <Text style={[s.price, { fontSize: 24 }]}>{money(p.price, config.currency)}</Text>
+        <View style={s.row}>
+          <Text style={[s.price, { fontSize: 26 }]}>{money(p.price, config.currency)}</Text>
+          {!!p.old_price && (
+            <>
+              <Text style={s.old}>{money(p.old_price, config.currency)}</Text>
+              <Text style={{ backgroundColor: colors.danger, color: '#fff', fontWeight: '800', fontSize: 11, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' }}>-{discount(p)}%</Text>
+            </>
+          )}
+        </View>
         <Text style={s.h1}>{p.title}</Text>
-        <Text style={s.muted}>Vendu par {p.seller_name}{p.review_count ? ` · ★ ${p.rating} (${p.review_count} avis)` : ''}</Text>
+        {!!p.review_count && <Text><Text style={{ color: colors.yellow }}>★</Text> {p.rating} ({p.review_count} avis)</Text>}
+        <View style={s.row}>
+          <Text style={{ color: p.stock ? colors.success : colors.danger, fontWeight: '700' }}>{p.stock ? 'En stock' : 'Épuisé'}</Text>
+          <Icon name="bicycle" size={16} color={colors.success} />
+          <Text style={s.muted}>Livraison {money(config.deliveryFee, config.currency)}</Text>
+        </View>
+        <Text style={s.muted}>Vendu par {p.seller_name}</Text>
       </View>
 
       <View style={s.card}>

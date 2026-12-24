@@ -78,6 +78,9 @@ test('parcours complet : vente, paiement MoMo, livraison, avis', async () => {
   assert.equal((await call('GET', `/orders/${order.id}`, buyer.token)).body.status, 'delivered');
   assert.equal((await call('PUT', `/products/${product.id}/review`, buyer.token, { rating: 5 })).status, 200);
   assert.equal((await call('GET', '/seller/stats', seller.token)).body.earnings, 9000);
+  const notes = (await call('GET', '/notifications', buyer.token)).body;
+  assert.equal(notes.length, 4);
+  assert.match(notes[0].message, /livré/);
 });
 
 test('stock : pas de survente, et une commande impayée expire', async () => {
@@ -95,4 +98,22 @@ test('stock : pas de survente, et une commande impayée expire', async () => {
 
   await expireOrders(0);
   assert.equal((await call('GET', `/products/${product.id}`)).body.stock, 1);
+});
+
+test('promos et commande d’une partie du panier', async () => {
+  const login = async (phone: string) => (await call('POST', '/auth/login', undefined, { phone, password: 'password123' })).body.token;
+  const seller = await login('+242060000010');
+  const buyer = await login('+242060000011');
+  const make = (title: string, extra = {}) =>
+    call('POST', '/products', seller, { title, categoryId: 1, price: 1000, variants: [{ size: 'M', color: 'Noir', stock: 5 }], ...extra });
+  assert.equal((await make('Faux rabais', { oldPrice: 500 })).status, 400);
+  const promo = (await make('Promo', { oldPrice: 2000 })).body;
+  const plain = (await make('Normal')).body;
+  assert.deepEqual((await call('GET', '/products?deals=1')).body.map((p: any) => p.id), [promo.id]);
+  const variant = async (pid: number) => (await call('GET', `/products/${pid}`)).body.variants[0].id;
+  const [a, b] = [await variant(promo.id), await variant(plain.id)];
+  await call('PUT', `/cart/${a}`, buyer, { quantity: 1 });
+  await call('PUT', `/cart/${b}`, buyer, { quantity: 1 });
+  assert.equal((await call('POST', '/orders', buyer, { address: 'Ouenzé, rue 4', variantIds: [a] })).status, 201);
+  assert.deepEqual((await call('GET', '/cart', buyer)).body.map((i: any) => i.variant_id), [b]);
 });

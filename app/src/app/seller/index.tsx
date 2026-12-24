@@ -23,9 +23,9 @@ function Shop() {
         <Text>Ventes : {money(data.stats.sales, config.currency)} ({data.stats.items_sold} articles)</Text>
         <Text style={s.price}>Vos gains : {money(data.stats.earnings, config.currency)}</Text>
       </View>
-      <Input placeholder="Adresse de collecte pour les livreurs" value={address} onChangeText={setAddress} />
+      <Input icon="location-outline" placeholder="Adresse de collecte pour les livreurs" value={address} onChangeText={setAddress} />
       <Button title="Enregistrer l’adresse" variant="outline" disabled={busy || address.trim().length < 5} onPress={() => run(async () => {
-        await api('/me/address', 'PUT', { address });
+        await api('/me', 'PUT', { address });
         await reloadUser();
       })} />
 

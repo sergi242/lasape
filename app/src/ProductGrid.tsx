@@ -4,7 +4,9 @@ import { money, useSession } from './session';
 import { colors, Empty, Icon, notify, Photo, s } from './ui';
 import type { Product } from './types';
 
-function Card({ item }: { item: Product }) {
+export const discount = (p: { price: number; old_price: number | null }) => (p.old_price ? Math.round((1 - p.price / p.old_price) * 100) : 0);
+
+export function Card({ item }: { item: Product }) {
   const { config, user, favorites, toggleFavorite } = useSession();
   const favorite = favorites.includes(item.id);
   return (
@@ -12,9 +14,13 @@ function Card({ item }: { item: Product }) {
       <Pressable onPress={() => router.push(`/product/${item.id}`)}>
         <Photo uri={item.images[0]} style={styles.photo} />
         {item.stock === 0 && <Text style={styles.soldOut}>Épuisé</Text>}
+        {!!item.old_price && item.stock > 0 && <Text style={[styles.soldOut, { backgroundColor: colors.danger }]}>-{discount(item)}%</Text>}
         <View style={{ padding: 10, gap: 3 }}>
           <Text numberOfLines={1}>{item.title}</Text>
-          <Text style={s.price}>{money(item.price, config.currency)}</Text>
+          <View style={s.row}>
+            <Text style={s.price}>{money(item.price, config.currency)}</Text>
+            {!!item.old_price && <Text style={s.old}>{money(item.old_price, config.currency)}</Text>}
+          </View>
           <Text numberOfLines={1} style={[s.muted, { fontSize: 12 }]}>
             {item.review_count ? `★ ${item.rating} (${item.review_count}) · ` : ''}{item.seller_name}
           </Text>
@@ -24,7 +30,7 @@ function Card({ item }: { item: Product }) {
         accessibilityRole="button"
         accessibilityLabel={favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
         style={styles.heart}
-        onPress={() => (user ? toggleFavorite(item.id).catch((e) => notify(e.message)) : router.push('/profile'))}
+        onPress={() => (user ? toggleFavorite(item.id).catch((e) => notify(e.message)) : router.push('/welcome'))}
       >
         <Icon name={favorite ? 'heart' : 'heart-outline'} color={favorite ? colors.accent : colors.primary} />
       </Pressable>
@@ -58,7 +64,7 @@ export function ProductGrid({ products, header, onEnd, empty = 'Aucun article tr
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: 14, overflow: 'hidden' },
+  card: { backgroundColor: colors.card, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   photo: { width: '100%', aspectRatio: 3 / 4 },
   heart: { position: 'absolute', top: 8, right: 8, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' },
   soldOut: { position: 'absolute', top: 10, left: 8, backgroundColor: colors.primary, color: '#fff', fontSize: 11, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, overflow: 'hidden' },

@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { config } from '../config.ts';
-import { q, tx } from '../db.ts';
+import { notify, q, tx } from '../db.ts';
 import { auth, HttpError } from '../http.ts';
 
 const id = z.coerce.number().int().positive();
@@ -32,11 +32,13 @@ export default async function delivery(app: FastifyInstance) {
 
   app.post<{ Params: { id: string } }>('/seller/deliveries/:id/ready', async (req) => {
     const user = await auth(req, 'seller');
-    const rows = await q(`UPDATE deliveries SET status='ready' WHERE id=$1 AND seller_id=$2 AND status='preparing' RETURNING id`, [
+    const rows = await q(`UPDATE deliveries SET status='ready', ready_at=now() WHERE id=$1 AND seller_id=$2 AND status='preparing' RETURNING id`, [
       id.parse(req.params.id),
       user.id,
     ]);
     if (!rows.length) throw new HttpError(409, 'Action impossible');
+    const couriers = await q(`SELECT id FROM users WHERE role='courier' AND approved`);
+    await notify(couriers.map((c) => c.id), 'Une nouvelle course est disponible');
     return { ok: true };
   });
 
@@ -60,19 +62,26 @@ export default async function delivery(app: FastifyInstance) {
     );
   });
 
+  async function tellBuyer(deliveryId: number, message: (orderId: number) => string) {
+    const [d] = await q('SELECT o.id, o.buyer_id FROM deliveries d JOIN orders o ON o.id=d.order_id WHERE d.id=$1', [deliveryId]);
+    await notify([d.buyer_id], message(d.id), d.id);
+  }
+
   async function move(deliveryId: number, courierId: number, from: string, to: string) {
-    const rows = await q(`UPDATE deliveries SET status=$1 WHERE id=$2 AND courier_id=$3 AND status=$4 RETURNING id`, [to, deliveryId, courierId, from]);
+    const rows = await q(`UPDATE deliveries SET status=$1, picked_up_at=now() WHERE id=$2 AND courier_id=$3 AND status=$4 RETURNING id`, [to, deliveryId, courierId, from]);
     if (!rows.length) throw new HttpError(409, 'Action impossible');
+    await tellBuyer(deliveryId, (n) => `Votre colis (commande n° ${n}) est en route`);
     return { ok: true };
   }
 
   app.post<{ Params: { id: string } }>('/courier/deliveries/:id/accept', async (req) => {
     const user = await auth(req, 'courier');
-    const rows = await q(`UPDATE deliveries SET courier_id=$1, status='assigned' WHERE id=$2 AND status='ready' RETURNING id`, [
+    const rows = await q(`UPDATE deliveries SET courier_id=$1, status='assigned', assigned_at=now() WHERE id=$2 AND status='ready' RETURNING id`, [
       user.id,
       id.parse(req.params.id),
     ]);
     if (!rows.length) throw new HttpError(409, 'Course déjà prise');
+    await tellBuyer(id.parse(req.params.id), (n) => `Un livreur prend en charge la commande n° ${n}`);
     return { ok: true };
   });
 
@@ -94,7 +103,7 @@ export default async function delivery(app: FastifyInstance) {
         return new HttpError(400, 'Code incorrect');
       }
       await q(`SELECT 1 FROM orders WHERE id=$1 FOR UPDATE`, [d.order_id], c);
-      await q(`UPDATE deliveries SET status='delivered' WHERE id=$1`, [deliveryId], c);
+      await q(`UPDATE deliveries SET status='delivered', delivered_at=now() WHERE id=$1`, [deliveryId], c);
       await q(
         `UPDATE orders SET status='delivered' WHERE id=$1 AND NOT EXISTS (SELECT 1 FROM deliveries WHERE order_id=$1 AND status<>'delivered')`,
         [d.order_id],
@@ -103,13 +112,7 @@ export default async function delivery(app: FastifyInstance) {
       return null;
     });
     if (error) throw error;
-    return { ok: true };
-  });
-
-  app.put('/me/address', async (req) => {
-    const user = await auth(req);
-    const { address } = z.object({ address: z.string().trim().min(5).max(300) }).parse(req.body);
-    await q('UPDATE users SET address=$1 WHERE id=$2', [address, user.id]);
+    await tellBuyer(deliveryId, (n) => `Colis livré (commande n° ${n}). Donnez votre avis !`);
     return { ok: true };
   });
 }

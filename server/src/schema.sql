@@ -93,6 +93,21 @@ CREATE TABLE IF NOT EXISTS reviews (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, product_id)
 );
+-- Colonnes ajoutées après coup : IF NOT EXISTS pour les bases existantes.
+ALTER TABLE products ADD COLUMN IF NOT EXISTS old_price INT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS ready_at TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS assigned_at TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS picked_up_at TIMESTAMPTZ;
+ALTER TABLE deliveries ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  user_id INT NOT NULL REFERENCES users(id),
+  message TEXT NOT NULL,
+  order_id INT REFERENCES orders(id),
+  read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 INSERT INTO categories (name) VALUES
   ('Femme'),('Homme'),('Enfant'),('Chaussures'),('Sacs'),('Accessoires'),('Traditionnel & Pagne')
 ON CONFLICT DO NOTHING;

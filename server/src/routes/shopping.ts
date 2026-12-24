@@ -35,11 +35,14 @@ export default async function shopping(app: FastifyInstance) {
 
   app.post('/orders', async (req, reply) => {
     const user = await auth(req);
-    const { address } = z.object({ address: z.string().trim().min(5).max(300) }).parse(req.body);
+    const { address, variantIds } = z
+      .object({ address: z.string().trim().min(5).max(300), variantIds: z.array(id).max(100).optional() })
+      .parse(req.body);
     const orderId = await tx(async (c) => {
       // Verrou utilisateur : un double clic ne crée pas deux commandes.
       await q('SELECT 1 FROM users WHERE id=$1 FOR UPDATE', [user.id], c);
-      const items = await q(CART, [user.id], c);
+      // variantIds : ne commander que les articles cochés dans le panier.
+      const items = (await q(CART, [user.id], c)).filter((i) => !variantIds || variantIds.includes(i.variant_id));
       if (!items.length) throw new HttpError(400, 'Panier vide');
       // Ordre fixe des verrous pour éviter les interblocages.
       for (const it of [...items].sort((a, b) => a.variant_id - b.variant_id)) {
@@ -59,7 +62,7 @@ export default async function shopping(app: FastifyInstance) {
           [order.id, i.product_id, i.variant_id, i.seller_id, i.title, i.size, i.color, i.price, i.quantity],
           c,
         );
-      await q('DELETE FROM cart_items WHERE user_id=$1', [user.id], c);
+      await q('DELETE FROM cart_items WHERE user_id=$1 AND variant_id=ANY($2)', [user.id, items.map((i) => i.variant_id)], c);
       await q('UPDATE users SET address=$1 WHERE id=$2', [address, user.id], c);
       return order.id as number;
     });
@@ -85,7 +88,7 @@ export default async function shopping(app: FastifyInstance) {
       items: await q('SELECT product_id, title, size, color, unit_price, quantity FROM order_items WHERE order_id=$1 ORDER BY id', [orderId]),
       payment: (await q('SELECT status, phone FROM payments WHERE order_id=$1 ORDER BY created_at DESC LIMIT 1', [orderId]))[0] ?? null,
       deliveries: await q(
-        `SELECT d.id, d.status, d.code, s.name AS seller_name, cu.name AS courier_name, cu.phone AS courier_phone
+        `SELECT d.id, d.status, d.code, d.ready_at, d.assigned_at, d.picked_up_at, d.delivered_at, s.name AS seller_name, cu.name AS courier_name, cu.phone AS courier_phone
          FROM deliveries d JOIN users s ON s.id=d.seller_id LEFT JOIN users cu ON cu.id=d.courier_id WHERE d.order_id=$1 ORDER BY d.id`,
         [orderId],
       ),

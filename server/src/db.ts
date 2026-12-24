@@ -24,6 +24,10 @@ export async function tx<T>(fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   }
 }
 
+export async function notify(userIds: number[], message: string, orderId: number | null = null, client: pg.Pool | pg.PoolClient = pool) {
+  await q('INSERT INTO notifications (user_id, message, order_id) SELECT unnest($1::int[]), $2, $3', [userIds, message, orderId], client);
+}
+
 export async function migrate() {
   await pool.query(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
   const { ADMIN_PHONE, ADMIN_PASSWORD } = process.env;

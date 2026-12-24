@@ -73,6 +73,7 @@ if (!(await q('SELECT 1 FROM users LIMIT 1')).length) {
        VALUES ($1, (SELECT id FROM categories WHERE name=$2), $3, 'Coupe confortable, tissu de qualité.', $4, $5) RETURNING id`,
       [seller.id, category, title, price, [`/uploads/${image}.png`]],
     );
+    if (['robe', 'sac', 'chemise'].includes(image)) await q('UPDATE products SET old_price=$1 WHERE id=$2', [Math.round(price * 1.3), p.id]);
     for (const size of ['M', 'L', 'XL'])
       await q(`INSERT INTO variants (product_id, size, color, stock) VALUES ($1,$2,'Original',10)`, [p.id, size]);
   }

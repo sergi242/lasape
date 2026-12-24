@@ -2,12 +2,14 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { API_URL } from './api';
 import { useSession } from './session';
 
 export const colors = {
-  primary: '#141414', accent: '#E0245E', accentSoft: '#FDEBF1', muted: '#7a7a7a',
-  border: '#ececec', bg: '#f6f5f3', card: '#ffffff', soft: '#f0eeeb', success: '#1f8a5b',
+  primary: '#0b1533', accent: '#0654e0', accentSoft: '#e8efff', navy: '#0a1f5c', yellow: '#ffc21a', danger: '#e53238',
+  muted: '#6b7280', border: '#e6e8ef', bg: '#ffffff', card: '#ffffff', soft: '#f3f5fa', success: '#1f8a5b',
 };
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
@@ -81,19 +83,20 @@ export function Empty({ icon, title, action, onPress }: { icon: IconName; title:
 }
 
 export function Button({ title, onPress, disabled, variant = 'primary', icon }: {
-  title: string; onPress: () => void; disabled?: boolean; variant?: 'primary' | 'outline' | 'accent'; icon?: IconName;
+  title: string; onPress: () => void; disabled?: boolean; variant?: 'primary' | 'outline' | 'white'; icon?: IconName;
 }) {
   const outline = variant === 'outline';
+  const tint = outline ? colors.accent : variant === 'white' ? colors.navy : '#fff';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={title}
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [s.button, outline && s.outline, variant === 'accent' && { backgroundColor: colors.accent }, pressed && { opacity: 0.8 }, disabled && { opacity: 0.4 }]}
+      style={({ pressed }) => [s.button, outline && s.outline, variant === 'white' && { backgroundColor: '#fff' }, pressed && { opacity: 0.8 }, disabled && { opacity: 0.4 }]}
     >
-      {icon && <Icon name={icon} size={18} color={outline ? colors.primary : '#fff'} />}
-      <Text style={[s.buttonText, outline && { color: colors.primary }]}>{title}</Text>
+      {icon && <Icon name={icon} size={18} color={tint} />}
+      <Text style={[s.buttonText, { color: tint }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -154,11 +157,39 @@ export function Badge({ status }: { status: string }) {
   );
 }
 
+export function Logo({ size = 24, light }: { size?: number; light?: boolean }) {
+  return (
+    <Text style={{ fontSize: size, fontWeight: '900', letterSpacing: -0.5, color: light ? '#fff' : colors.navy }}>
+      La<Text style={{ color: light ? colors.yellow : colors.accent }}>Sape</Text>
+    </Text>
+  );
+}
+
+// En-tête bleu nuit des écrans d'accueil et de compte.
+export function NavyHeader({ children }: { children: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return (
+    <LinearGradient colors={[colors.navy, '#0b3aa8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ paddingTop: insets.top + 12, paddingBottom: 14, paddingHorizontal: 16 }}>
+      <View style={{ width: '100%', maxWidth: 1100, alignSelf: 'center', gap: 12 }}>{children}</View>
+    </LinearGradient>
+  );
+}
+
+export function CartButton({ color = colors.primary }: { color?: string }) {
+  const { cartCount } = useSession();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel="Panier" hitSlop={8} onPress={() => router.push('/cart')} style={{ padding: 4 }}>
+      <Icon name="cart-outline" size={24} color={color} />
+      {!!cartCount && <Text style={s.count}>{cartCount}</Text>}
+    </Pressable>
+  );
+}
+
 export function RequireUser({ children }: { children: React.ReactNode }) {
   const { user, ready } = useSession();
   if (!ready) return <Loading />;
   if (user) return <>{children}</>;
-  return <Empty icon="person-outline" title="Connectez-vous pour continuer." action="Se connecter" onPress={() => router.push('/profile')} />;
+  return <Empty icon="person-outline" title="Connectez-vous pour continuer." action="Se connecter" onPress={() => router.push('/welcome')} />;
 }
 
 export const s = StyleSheet.create({
@@ -169,20 +200,23 @@ export const s = StyleSheet.create({
   emptyIcon: { width: 76, height: 76, borderRadius: 38, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   h1: { fontSize: 22, fontWeight: '800', color: colors.primary },
   h2: { fontSize: 16, fontWeight: '700', color: colors.primary },
-  price: { fontSize: 16, fontWeight: '800', color: colors.accent },
+  price: { fontSize: 16, fontWeight: '800', color: colors.primary },
+  old: { fontSize: 12, color: colors.muted, textDecorationLine: 'line-through' },
+  link: { color: colors.accent, fontWeight: '700' },
   muted: { color: colors.muted },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  card: { backgroundColor: colors.card, borderRadius: 16, padding: 14, gap: 8 },
-  button: { flexDirection: 'row', justifyContent: 'center', gap: 8, backgroundColor: colors.primary, borderRadius: 28, paddingVertical: 14, paddingHorizontal: 20, alignItems: 'center' },
-  outline: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  card: { backgroundColor: colors.card, borderRadius: 14, padding: 14, gap: 8, borderWidth: 1, borderColor: colors.border },
+  button: { flexDirection: 'row', justifyContent: 'center', gap: 8, backgroundColor: colors.accent, borderRadius: 28, paddingVertical: 14, paddingHorizontal: 20, alignItems: 'center' },
+  outline: { backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.accent },
   buttonText: { color: '#fff', fontWeight: '700' },
   iconButton: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
   inputBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: 12 },
   input: { flex: 1, minWidth: 0, paddingVertical: 12, fontSize: 16, color: colors.primary },
   chip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   badge: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 12, paddingVertical: 3, paddingHorizontal: 10 },
+  count: { position: 'absolute', top: -2, right: -4, minWidth: 18, textAlign: 'center', fontSize: 11, fontWeight: '800', color: '#fff', backgroundColor: colors.danger, borderRadius: 9, overflow: 'hidden', paddingHorizontal: 4 },
   photoEmpty: { backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' },
 });
 

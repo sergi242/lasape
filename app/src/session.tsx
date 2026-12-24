@@ -13,6 +13,8 @@ type Session = {
   cartCount: number;
   setCart: (items: CartItem[]) => void;
   favorites: number[];
+  unread: number;
+  setUnread: (n: number) => void;
   toggleFavorite: (id: number) => Promise<void>;
 };
 
@@ -26,14 +28,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const [cartCount, setCartCount] = useState(0);
   const [favorites, setFavorites] = useState<number[]>([]);
+  const [unread, setUnread] = useState(0);
   const setCart = (items: CartItem[]) => setCartCount(items.reduce((t, i) => t + i.quantity, 0));
 
   useEffect(() => {
     setCartCount(0);
     setFavorites([]);
+    setUnread(0);
     if (!user) return;
+    const poll = () => api<{ read: boolean }[]>('/notifications').then((n) => setUnread(n.filter((x) => !x.read).length)).catch(() => {});
+    poll();
+    const timer = setInterval(poll, 30_000);
     api<CartItem[]>('/cart').then(setCart).catch(() => {});
     api<Product[]>('/favorites').then((list) => setFavorites(list.map((p) => p.id))).catch(() => {});
+    return () => clearInterval(timer);
   }, [user?.id]);
 
   const toggleFavorite = async (id: number) => {
@@ -70,7 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  return <Ctx.Provider value={{ user, ready, config, signIn, signOut, reload, cartCount, setCart, favorites, toggleFavorite }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ user, ready, config, signIn, signOut, reload, cartCount, setCart, favorites, toggleFavorite, unread, setUnread }}>{children}</Ctx.Provider>;
 }
 
 export const money = (n: number, currency: string) =>

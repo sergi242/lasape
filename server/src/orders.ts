@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import type pg from 'pg';
 import { config } from './config.ts';
-import { q, tx } from './db.ts';
+import { notify, q, tx } from './db.ts';
 import { momo } from './momo.ts';
 
 // Rend le stock réservé. À appeler avec la commande verrouillée et aucun paiement en cours.
@@ -28,8 +28,11 @@ async function settle(orderId: number, reference: string, status: 'successful' |
     const [order] = await q('SELECT status FROM orders WHERE id=$1 FOR UPDATE', [orderId], c);
     const [payment] = await q(`UPDATE payments SET status=$1 WHERE reference=$2 AND status='pending' RETURNING reference`, [status, reference], c);
     if (!payment || status !== 'successful' || order.status !== 'pending_payment') return;
-    await q(`UPDATE orders SET status='paid' WHERE id=$1`, [orderId], c);
+    await q(`UPDATE orders SET status='paid', paid_at=now() WHERE id=$1`, [orderId], c);
+    const [{ buyer_id }] = await q('SELECT buyer_id FROM orders WHERE id=$1', [orderId], c);
+    await notify([buyer_id], `Paiement reçu pour la commande n° ${orderId}`, orderId, c);
     const sellers = await q<{ seller_id: number }>('SELECT DISTINCT seller_id FROM order_items WHERE order_id=$1', [orderId], c);
+    await notify(sellers.map((s) => s.seller_id), `Nouvelle commande à préparer (n° ${orderId})`, null, c);
     for (const { seller_id } of sellers)
       await q(
         'INSERT INTO deliveries (order_id, seller_id, code, fee) VALUES ($1,$2,$3,$4)',

@@ -1,15 +1,15 @@
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { api } from '../../api';
-import { money, useSession } from '../../session';
-import { Badge, Empty, Loading, RequireUser, s, Screen, useLoad } from '../../ui';
-import type { Order } from '../../types';
+import { api } from '../api';
+import { money, useSession } from '../session';
+import { Badge, Empty, Loading, RequireUser, s, Screen, useLoad } from '../ui';
+import type { Order } from '../types';
 
 function Orders() {
   const { config } = useSession();
   const { data, error } = useLoad(() => api<Order[]>('/orders'));
   if (!data) return <Loading error={error} />;
-  if (!data.length) return <Empty icon="cube-outline" title="Aucune commande pour le moment." action="Découvrir les articles" onPress={() => router.push('/')} />;
+  if (!data.length) return <Empty icon="cube-outline" title="Aucune commande pour le moment." action="Découvrir les articles" onPress={() => router.push('/products')} />;
   return (
     <Screen>
       {data.map((o) => (
