@@ -44,6 +44,14 @@ test('parcours complet : vente, paiement MoMo, livraison, avis', async () => {
   assert.equal((await call('GET', '/products?search=%25')).body.length, 0);
 
   const variant = (await call('GET', `/products/${product.id}`)).body.variants[0];
+  // Chaque rôle est limité à ses actions.
+  for (const token of [seller.token, courier.token]) {
+    assert.equal((await call('PUT', `/cart/${variant.id}`, token, { quantity: 1 })).status, 403);
+    assert.equal((await call('POST', '/orders', token, { address: 'Poto-Poto, rue 12' })).status, 403);
+    assert.equal((await call('GET', '/favorites', token)).status, 403);
+  }
+  assert.equal((await call('GET', '/seller/deliveries', buyer.token)).status, 403);
+  assert.equal((await call('GET', '/courier/deliveries', seller.token)).status, 403);
   assert.equal((await call('PUT', `/cart/${variant.id}`, buyer.token, { quantity: 3 })).status, 409);
   await call('PUT', `/cart/${variant.id}`, buyer.token, { quantity: 2 });
   const { body: order } = await call('POST', '/orders', buyer.token, { address: 'Poto-Poto, rue 12' });
@@ -57,7 +65,7 @@ test('parcours complet : vente, paiement MoMo, livraison, avis', async () => {
   assert.equal(paid.status, 'paid');
   assert.equal(paid.items_total + paid.delivery_total, 11000);
   assert.equal((await call('POST', `/orders/${order.id}/cancel`, buyer.token)).status, 409);
-  assert.equal((await call('GET', `/orders/${order.id}`, seller.token)).status, 404);
+  assert.equal((await call('GET', `/orders/${order.id}`, seller.token)).status, 403);
 
   const [d] = paid.deliveries;
   assert.equal((await call('POST', `/seller/deliveries/${d.id}/ready`, seller.token)).status, 200);

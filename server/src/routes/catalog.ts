@@ -150,22 +150,22 @@ export default async function catalog(app: FastifyInstance) {
   });
 
   app.get('/favorites', async (req) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     return q(`${LIST} JOIN favorites f ON f.product_id=p.id WHERE f.user_id=$1 AND p.active ORDER BY p.id DESC`, [user.id]);
   });
   app.put<{ Params: { id: string } }>('/favorites/:id', async (req) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     await q('INSERT INTO favorites (user_id, product_id) SELECT $1, id FROM products WHERE id=$2 ON CONFLICT DO NOTHING', [user.id, id.parse(req.params.id)]);
     return { ok: true };
   });
   app.delete<{ Params: { id: string } }>('/favorites/:id', async (req) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     await q('DELETE FROM favorites WHERE user_id=$1 AND product_id=$2', [user.id, id.parse(req.params.id)]);
     return { ok: true };
   });
 
   app.put<{ Params: { id: string } }>('/products/:id/review', async (req) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     const pid = id.parse(req.params.id);
     const b = z.object({ rating: z.number().int().min(1).max(5), comment: z.string().max(1000).default('') }).parse(req.body);
     const bought = await q(

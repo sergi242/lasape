@@ -13,11 +13,11 @@ const CART = `SELECT v.id AS variant_id, c.quantity, v.size, v.color, v.stock, p
   FROM cart_items c JOIN variants v ON v.id=c.variant_id JOIN products p ON p.id=v.product_id WHERE c.user_id=$1 ORDER BY p.title, v.id`;
 
 export default async function shopping(app: FastifyInstance) {
-  app.get('/cart', async (req) => q(CART, [(await auth(req)).id]));
+  app.get('/cart', async (req) => q(CART, [(await auth(req, 'buyer')).id]));
 
   // quantity = 0 retire l'article.
   app.put<{ Params: { id: string } }>('/cart/:id', async (req) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     const variantId = id.parse(req.params.id);
     const { quantity } = z.object({ quantity: z.number().int().min(0).max(100) }).parse(req.body);
     if (!quantity) await q('DELETE FROM cart_items WHERE user_id=$1 AND variant_id=$2', [user.id, variantId]);
@@ -34,7 +34,7 @@ export default async function shopping(app: FastifyInstance) {
   });
 
   app.post('/orders', async (req, reply) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     const { address, variantIds } = z
       .object({ address: z.string().trim().min(5).max(300), variantIds: z.array(id).max(100).optional() })
       .parse(req.body);
@@ -70,7 +70,7 @@ export default async function shopping(app: FastifyInstance) {
     return { id: orderId };
   });
 
-  app.get('/orders', async (req) => q('SELECT * FROM orders WHERE buyer_id=$1 ORDER BY id DESC', [(await auth(req)).id]));
+  app.get('/orders', async (req) => q('SELECT * FROM orders WHERE buyer_id=$1 ORDER BY id DESC', [(await auth(req, 'buyer')).id]));
 
   async function ownOrder(orderId: number, userId: number) {
     const [order] = await q('SELECT * FROM orders WHERE id=$1 AND buyer_id=$2', [orderId, userId]);
@@ -79,7 +79,7 @@ export default async function shopping(app: FastifyInstance) {
   }
 
   app.get<{ Params: { id: string } }>('/orders/:id', async (req) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     const orderId = id.parse(req.params.id);
     await ownOrder(orderId, user.id);
     await refreshPayment(orderId).catch((e) => req.log.warn(e));
@@ -96,7 +96,7 @@ export default async function shopping(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string } }>('/orders/:id/pay', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     const orderId = id.parse(req.params.id);
     const { phone } = z.object({ phone: z.string().trim().regex(/^\+?\d{8,15}$/, 'Numéro invalide') }).parse(req.body);
     await ownOrder(orderId, user.id);
@@ -121,7 +121,7 @@ export default async function shopping(app: FastifyInstance) {
   });
 
   app.post<{ Params: { id: string } }>('/orders/:id/cancel', async (req) => {
-    const user = await auth(req);
+    const user = await auth(req, 'buyer');
     const orderId = id.parse(req.params.id);
     await ownOrder(orderId, user.id);
     await refreshPayment(orderId);

@@ -26,7 +26,7 @@ function Item({ icon, title, badge, onPress }: { icon: IconName; title: string; 
 
 function Account() {
   const { colors, s } = useTheme();
-  const { user, signOut, reload, unread } = useSession();
+  const { user, signOut, unread } = useSession();
   const { run } = useAction();
   const insets = useSafeAreaInsets();
   if (!user) return null;
@@ -41,17 +41,12 @@ function Account() {
       </View>
       <WaxStrip />
       <View style={{ padding: 16, width: '100%', maxWidth: 720, alignSelf: 'center', gap: 4 }}>
-        {user.role === 'seller' && <Item icon="storefront-outline" title="Ma boutique" onPress={() => router.push('/seller')} />}
-        {user.role === 'courier' && user.approved && <Item icon="bicycle-outline" title="Mes livraisons" onPress={() => router.push('/courier')} />}
-        {user.role === 'courier' && !user.approved && (
-          <View style={[s.card, { marginBottom: 8 }]}>
-            <Text>Compte livreur en attente de validation.</Text>
-            <Button title="Actualiser" variant="outline" onPress={() => run(reload)} />
-          </View>
+        {user.role === 'buyer' && (
+          <>
+            <Item icon="clipboard-outline" title="Mes commandes" onPress={() => router.push('/orders')} />
+            <Item icon="pricetag-outline" title="Promos" onPress={() => router.push('/deals')} />
+          </>
         )}
-        {user.role === 'admin' && <Item icon="shield-checkmark-outline" title="Valider les livreurs" onPress={() => router.push('/admin')} />}
-        <Item icon="clipboard-outline" title="Mes commandes" onPress={() => router.push('/orders')} />
-        <Item icon="pricetag-outline" title="Promos" onPress={() => router.push('/deals')} />
         <Item icon="notifications-outline" title="Notifications" badge={unread} onPress={() => router.push('/notifications')} />
         <Item icon="settings-outline" title="Paramètres" onPress={() => router.push('/settings')} />
         <Item icon="help-circle-outline" title="Aide" onPress={() => router.push('/help')} />

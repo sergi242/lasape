@@ -58,6 +58,7 @@ npm test
 ## Ce qui est fait
 
 - Comptes client, vendeur, livreur (validé par l'admin), administrateur
+- Rôle choisi à l'inscription ; chaque rôle n'a que ses écrans (client : achat ; vendeur : tableau, commandes, articles ; livreur : courses), et l'API refuse le reste
 - Vendeur : articles avec photos, catégorie, tailles, couleurs, stock ; commandes à préparer ; gains
 - Client : recherche, catégories, tri, favoris, panier, commande, paiement MoMo, suivi, avis
 - Livreur : courses disponibles, acceptation, collecte, livraison confirmée par code à 6 chiffres

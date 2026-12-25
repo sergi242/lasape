@@ -2,27 +2,65 @@ import { useEffect, useState } from 'react';
 import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { roleOf } from '../../roles';
 import { hasSeenIntro } from '../../seen';
 import { useSession } from '../../session';
 import { fonts, useTheme } from '../../theme';
 import { Icon, IconName, Loading } from '../../ui';
+import type { Role } from '../../types';
 
-const TABS: [string, string, IconName, IconName][] = [
-  ['index', 'Accueil', 'home-outline', 'home'],
-  ['categories', 'Catégories', 'grid-outline', 'grid'],
-  ['favorites', 'Favoris', 'heart-outline', 'heart'],
-  ['cart', 'Panier', 'bag-outline', 'bag'],
-  ['account', 'Compte', 'person-outline', 'person'],
-];
+type Tab = { name: string; title: string; header?: string; icon: IconName; active: IconName };
+const tab = (name: string, title: string, icon: string, header?: string): Tab =>
+  ({ name, title, header, icon: `${icon}-outline` as IconName, active: icon as IconName });
+
+// L'accueil « / » existe pour tous ; son titre dépend du rôle.
+const HOME: Record<Role, Tab> = {
+  buyer: tab('index', 'Accueil', 'home'),
+  seller: tab('index', 'Tableau', 'stats-chart', 'Ma boutique'),
+  courier: tab('index', 'Courses', 'navigate', 'Courses disponibles'),
+  admin: tab('index', 'Livreurs', 'shield-checkmark', 'Validation des livreurs'),
+};
+// Chaque rôle n'a que ses propres onglets.
+const TABS: Record<Role, Tab[]> = {
+  buyer: [
+    tab('categories', 'Catégories', 'grid', 'Catégories'),
+    tab('favorites', 'Favoris', 'heart', 'Favoris'),
+    tab('cart', 'Panier', 'bag', 'Mon panier'),
+  ],
+  seller: [
+    tab('sales', 'Commandes', 'receipt', 'Commandes à préparer'),
+    tab('catalog', 'Articles', 'shirt', 'Mes articles'),
+  ],
+  courier: [tab('runs', 'Mes courses', 'bicycle', 'Mes courses')],
+  admin: [],
+};
+const ACCOUNT = tab('account', 'Compte', 'person');
 
 export default function TabsLayout() {
-  const { colors, head } = useTheme();
   const { cartCount, user, ready } = useSession();
+  const { colors, head } = useTheme();
   const insets = useSafeAreaInsets();
   const [seen, setSeen] = useState<boolean>();
   useEffect(() => void hasSeenIntro().then(setSeen), []);
   if (!ready || seen === undefined) return <Loading />;
   if (!seen && !user) return <Redirect href="/onboarding" />;
+  const role = roleOf(user);
+
+  const screen = ({ name, title, header, icon, active }: Tab) => (
+    <Tabs.Screen
+      key={name}
+      name={name}
+      options={{
+        title,
+        headerTitle: header,
+        headerShown: !!header,
+        tabBarBadge: name === 'cart' && cartCount ? cartCount : undefined,
+        tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.onAccent },
+        tabBarIcon: ({ focused, color }) => <Icon name={focused ? active : icon} size={22} color={color as string} />,
+      }}
+    />
+  );
+
   return (
     <Tabs
       screenOptions={{
@@ -33,23 +71,16 @@ export default function TabsLayout() {
         headerStyle: { backgroundColor: colors.bg },
         headerShadowVisible: false,
         headerTintColor: colors.primary,
-        headerTitleStyle: { fontFamily: head, fontSize: 24 },
+        headerTitleStyle: { fontFamily: head, fontSize: 22 },
       }}
     >
-      {TABS.map(([name, title, icon, active]) => (
-        <Tabs.Screen
-          key={name}
-          name={name}
-          options={{
-            title,
-            headerTitle: name === 'cart' ? 'Mon panier' : title,
-            headerShown: name === 'categories' || name === 'favorites' || name === 'cart',
-            tabBarBadge: name === 'cart' && cartCount ? cartCount : undefined,
-            tabBarBadgeStyle: { backgroundColor: colors.accent, color: colors.onAccent },
-            tabBarIcon: ({ focused, color }) => <Icon name={focused ? active : icon} size={22} color={color as string} />,
-          }}
-        />
+      {screen(HOME[role])}
+      {(Object.keys(TABS) as Role[]).map((r) => (
+        <Tabs.Protected key={r} guard={role === r}>
+          {TABS[r].map(screen)}
+        </Tabs.Protected>
       ))}
+      {screen(ACCOUNT)}
     </Tabs>
   );
 }

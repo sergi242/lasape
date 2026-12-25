@@ -18,9 +18,9 @@ function List() {
   if (!data) return <Loading error={error} />;
   if (!data.length) return <Empty icon="notifications-outline" title="Aucune notification." />;
   const open = (n: Notification) => {
-    if (n.order_id) router.push(`/order/${n.order_id}`);
-    else if (user?.role === 'seller') router.push('/seller');
-    else if (user?.role === 'courier') router.push('/courier');
+    if (n.order_id && user?.role === 'buyer') router.push(`/order/${n.order_id}`);
+    else if (user?.role === 'seller') router.push('/sales');
+    else if (user?.role === 'courier') router.push('/');
   };
   return (
     <Screen>

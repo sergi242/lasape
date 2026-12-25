@@ -39,8 +39,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const poll = () => api<{ read: boolean }[]>('/notifications').then((n) => setUnread(n.filter((x) => !x.read).length)).catch(() => {});
     poll();
     const timer = setInterval(poll, 30_000);
-    api<CartItem[]>('/cart').then(setCart).catch(() => {});
-    api<Product[]>('/favorites').then((list) => setFavorites(list.map((p) => p.id))).catch(() => {});
+    if (user.role === 'buyer') {
+      api<CartItem[]>('/cart').then(setCart).catch(() => {});
+      api<Product[]>('/favorites').then((list) => setFavorites(list.map((p) => p.id))).catch(() => {});
+    }
     return () => clearInterval(timer);
   }, [user?.id]);
 
