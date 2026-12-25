@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '../../api';
-import { Button, Chip, Input, notify, Photo, RequireUser, s, Screen, useAction, useLoad } from '../../ui';
+import { useTheme } from '../../theme';
+import { Button, Chip, Input, notify, Photo, RequireUser, Screen, useAction, useLoad, Text } from '../../ui';
 import type { Category, ProductDetail } from '../../types';
 
 type Row = { size: string; color: string; stock: string };
 
 function Edit() {
+  const { s } = useTheme();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const categories = useLoad(() => api<Category[]>('/categories'));
   const [title, setTitle] = useState('');
@@ -69,6 +71,7 @@ function Edit() {
       <Text style={s.h2}>Catégorie</Text>
       <View style={s.row}>{categories.data?.map((c) => <Chip key={c.id} label={c.name} active={categoryId === c.id} onPress={() => setCategoryId(c.id)} />)}</View>
       <Text style={s.h2}>Photos</Text>
+      <Text style={[s.muted, { fontSize: 12 }]}>Pour mieux vendre : fond clair, bonne lumière, article entier.</Text>
       <View style={s.row}>{images.map((uri) => <Photo key={uri} uri={uri} style={{ width: 80, height: 100, borderRadius: 8 }} />)}</View>
       <View style={s.row}>
         <Button title="Ajouter une photo" variant="outline" disabled={busy || images.length >= 8} onPress={addImage} />

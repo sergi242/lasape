@@ -1,8 +1,8 @@
-import { api } from '../api';
-import { ProductGrid } from '../ProductGrid';
-import { useSession } from '../session';
-import { Loading, RequireUser, useLoad } from '../ui';
-import type { Product } from '../types';
+import { api } from '../../api';
+import { ProductGrid } from '../../ProductGrid';
+import { useSession } from '../../session';
+import { Loading, RequireUser, useLoad } from '../../ui';
+import type { Product } from '../../types';
 
 function List() {
   const { favorites } = useSession();

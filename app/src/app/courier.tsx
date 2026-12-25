@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { api } from '../api';
 import { money, useSession } from '../session';
-import { Button, Input, Loading, RequireUser, s, Screen, STATUS, useAction, useLoad } from '../ui';
+import { useTheme } from '../theme';
+import { Button, Input, Loading, RequireUser, Screen, STATUS, useAction, useLoad, Text } from '../ui';
 import type { Delivery } from '../types';
 
 function Courier() {
+  const { s } = useTheme();
   const { config } = useSession();
   const { data, error, reload } = useLoad(async () => ({
     available: await api<Delivery[]>('/courier/available'),

@@ -1,11 +1,13 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { api } from '../api';
 import { money, useSession } from '../session';
-import { Badge, Empty, Loading, RequireUser, s, Screen, useLoad } from '../ui';
+import { useTheme } from '../theme';
+import { Badge, Empty, Loading, RequireUser, Screen, useLoad, Text } from '../ui';
 import type { Order } from '../types';
 
 function Orders() {
+  const { s } = useTheme();
   const { config } = useSession();
   const { data, error } = useLoad(() => api<Order[]>('/orders'));
   if (!data) return <Loading error={error} />;

@@ -1,12 +1,14 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { api } from '../../api';
 import { money, useSession } from '../../session';
-import { Button, Input, Loading, RequireUser, s, Screen, STATUS, useAction, useLoad } from '../../ui';
+import { useTheme } from '../../theme';
+import { Button, Input, Loading, RequireUser, Screen, STATUS, useAction, useLoad, Text } from '../../ui';
 import { useState } from 'react';
 import type { Delivery, Product } from '../../types';
 
 function Shop() {
+  const { s } = useTheme();
   const { config, user, reload: reloadUser } = useSession();
   const { data, error, reload } = useLoad(async () => ({
     stats: await api<{ sales: number; items_sold: number; earnings: number }>('/seller/stats'),

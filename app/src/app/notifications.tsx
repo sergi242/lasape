@@ -1,11 +1,13 @@
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { api } from '../../api';
-import { useSession } from '../../session';
-import { colors, Empty, Icon, Loading, RequireUser, s, Screen, useLoad } from '../../ui';
-import type { Notification } from '../../types';
+import { api } from '../api';
+import { useSession } from '../session';
+import { useTheme } from '../theme';
+import { Empty, Icon, Loading, RequireUser, Screen, useLoad, Text } from '../ui';
+import type { Notification } from '../types';
 
 function List() {
+  const { colors, s } = useTheme();
   const { user, setUnread } = useSession();
   const { data, error } = useLoad(async () => {
     const list = await api<Notification[]>('/notifications');

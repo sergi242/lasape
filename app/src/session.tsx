@@ -82,4 +82,4 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 }
 
 export const money = (n: number, currency: string) =>
-  `${n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${currency === 'XAF' || currency === 'XOF' ? 'FCFA' : currency}`;
+  `${n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ${currency === 'XAF' || currency === 'XOF' ? 'F' : currency}`;

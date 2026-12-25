@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
-import { s, Screen } from '../ui';
+import { View } from 'react-native';
+import { useTheme } from '../theme';
+import { Screen, Text } from '../ui';
 
 const FAQ = [
   ['Comment payer ?', 'Par MTN Mobile Money. Après « Payer », confirmez sur votre téléphone.'],
@@ -9,6 +10,7 @@ const FAQ = [
 ];
 
 export default function Help() {
+  const { s } = useTheme();
   return (
     <Screen>
       {FAQ.map(([question, answer]) => (

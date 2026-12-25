@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { api } from '../api';
 import { useSession } from '../session';
-import { Button, Input, notify, RequireUser, s, Screen, useAction } from '../ui';
+import { useTheme } from '../theme';
+import { Button, Chip, Input, notify, RequireUser, Screen, useAction, Text } from '../ui';
 
 function Settings() {
+  const { mode, s, setMode } = useTheme();
   const { user, reload } = useSession();
   const [name, setName] = useState(user?.name ?? '');
   const [address, setAddress] = useState(user?.address ?? '');
@@ -13,6 +15,14 @@ function Settings() {
   const { busy, run } = useAction();
   return (
     <Screen>
+      <View style={s.card}>
+        <Text style={s.h2}>Apparence</Text>
+        <View style={s.row}>
+          {([['auto', 'Automatique'], ['day', 'Jour'], ['night', 'Nuit']] as const).map(([k, label]) => (
+            <Chip key={k} label={label} active={mode === k} onPress={() => setMode(k)} />
+          ))}
+        </View>
+      </View>
       <View style={s.card}>
         <Text style={s.h2}>Mon profil</Text>
         <Input icon="person-outline" placeholder="Nom" value={name} onChangeText={setName} />

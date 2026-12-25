@@ -1,68 +1,80 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '../../api';
 import { ICONS } from '../../categories';
 import { discount, ProductGrid } from '../../ProductGrid';
 import { useSession } from '../../session';
-import { CartButton, colors, Icon, Input, Loading, Logo, NavyHeader, s, useLoad } from '../../ui';
+import { useTheme } from '../../theme';
+import { Icon, Input, Loading, Logo, Photo, RoundButton, Text, useLoad, WaxStrip } from '../../ui';
 import type { Category, Product } from '../../types';
 
 export default function Home() {
-  const { unread } = useSession();
+  const { user, unread } = useSession();
+  const { colors, s, dark, head } = useTheme();
+  const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
-  const width = useWindowDimensions().width;
   const categories = useLoad(() => api<Category[]>('/categories'));
   const trending = useLoad(() => api<Product[]>('/products'));
   const deals = useLoad(() => api<Product[]>('/products?deals=1'));
   const best = Math.max(0, ...(deals.data ?? []).map(discount));
-  const submit = () => router.push(`/products?search=${encodeURIComponent(search.trim())}`);
+  const heroImage = (deals.data?.[0] ?? trending.data?.[0])?.images[0];
 
   const header = (
-    <View style={{ gap: 16, padding: 8 }}>
-      <Pressable onPress={() => router.push(best ? '/deals' : '/products')}>
-        <LinearGradient colors={['#0b3aa8', colors.navy]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 18, padding: 20, gap: 8, overflow: 'hidden' }}>
-          <Text style={{ color: '#fff', fontSize: 22, fontWeight: '900' }}>{best ? `Grosses promos\nJusqu’à -${best}%` : 'Nouveautés\nà découvrir'}</Text>
-          <Text style={{ alignSelf: 'flex-start', backgroundColor: colors.yellow, color: colors.navy, fontWeight: '800', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 18, overflow: 'hidden' }}>
-            Acheter →
+    <View style={{ paddingTop: insets.top + 10, gap: 12, marginHorizontal: -11 }}>
+      <View style={[s.between, { paddingHorizontal: 18 }]}>
+        <View>
+          <Text style={[s.muted, { fontSize: 12 }]}>{dark ? 'Bonsoir' : 'Mbote'}{user ? `, ${user.name.split(' ')[0]}` : ''}</Text>
+          <Logo />
+        </View>
+        <RoundButton icon="notifications-outline" label="Notifications" badge={unread} onPress={() => router.push('/notifications')} />
+      </View>
+      <View style={{ paddingHorizontal: 18 }}>
+        <Input
+          icon="search" placeholder="Rechercher un article…" value={search} onChangeText={setSearch} returnKeyType="search"
+          onSubmitEditing={() => router.push(`/products?search=${encodeURIComponent(search.trim())}`)}
+        />
+      </View>
+      <Pressable
+        onPress={() => router.push(best ? '/deals' : '/products')}
+        style={{ marginHorizontal: 18, height: 170, borderRadius: 24, backgroundColor: colors.hero, flexDirection: 'row', overflow: 'hidden' }}
+      >
+        <View style={{ flex: 1, padding: 18, justifyContent: 'center', gap: 8 }}>
+          <Text style={{ fontFamily: head, fontSize: 26, lineHeight: 30, color: colors.heroInk }}>
+            {dark ? 'Élégance\ndu soir' : 'La fête\ndu style'}
           </Text>
-          <View style={{ position: 'absolute', right: -6, bottom: -10, opacity: 0.25 }}><Icon name="shirt" size={width < 500 ? 130 : 160} color="#fff" /></View>
-        </LinearGradient>
+          <Text style={{ fontSize: 12, color: colors.heroInk }}>{best ? `Jusqu’à -${best} %` : 'Les nouveautés sont là'}</Text>
+          <Text style={{ alignSelf: 'flex-start', backgroundColor: colors.heroButton, color: colors.heroButtonInk, fontSize: 12, fontWeight: '600', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 16, overflow: 'hidden' }}>
+            Découvrir →
+          </Text>
+        </View>
+        {heroImage && <Photo uri={heroImage} style={{ width: '45%', maxWidth: 260, height: 152, marginTop: 18, borderTopLeftRadius: 80 }} />}
       </Pressable>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
+      <WaxStrip />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 14 }}>
         {categories.data?.map((c) => (
-          <Pressable key={c.id} style={{ width: 72, alignItems: 'center', gap: 6 }} onPress={() => router.push(`/products?category=${c.id}`)}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name={ICONS[c.name] ?? 'grid'} size={26} color={colors.accent} />
+          <Pressable key={c.id} style={{ width: 70, alignItems: 'center', gap: 5 }} onPress={() => router.push(`/products?category=${c.id}`)}>
+            <View style={{ width: 58, height: 58, borderRadius: 29, borderWidth: 2, borderColor: colors.yellow, padding: 2 }}>
+              {c.image ? (
+                <Photo uri={c.image} style={{ width: 50, height: 50, borderRadius: 25 }} />
+              ) : (
+                <View style={{ width: 50, height: 50, borderRadius: 25, backgroundColor: colors.soft, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={ICONS[c.name] ?? 'grid'} size={24} color={colors.accent} />
+                </View>
+              )}
             </View>
-            <Text numberOfLines={2} style={{ fontSize: 11, textAlign: 'center' }}>{c.name}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: '600' }}>{c.name.split(' ')[0]}</Text>
           </Pressable>
         ))}
       </ScrollView>
-      <View style={s.between}>
-        <Text style={s.h2}>Articles tendance</Text>
-        <Text accessibilityRole="button" style={s.link} onPress={() => router.push('/products')}>Tout voir →</Text>
+      <View style={[s.between, { paddingHorizontal: 18, paddingBottom: 4 }]}>
+        <Text style={s.h2}>Coups de cœur</Text>
+        <Text accessibilityRole="button" style={[s.link, { fontSize: 12 }]} onPress={() => router.push('/products')}>Tout voir</Text>
       </View>
     </View>
   );
 
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      <NavyHeader>
-        <View style={s.between}>
-          <Logo size={28} light />
-          <View style={[s.row, { gap: 16 }]}>
-            <Pressable accessibilityLabel="Notifications" onPress={() => router.push('/notifications')}>
-              <Icon name="notifications" size={22} color="#fff" />
-              {!!unread && <Text style={s.count}>{unread}</Text>}
-            </Pressable>
-            <CartButton color="#fff" />
-          </View>
-        </View>
-        <Input icon="search" placeholder="Rechercher sur La Sape…" value={search} onChangeText={setSearch} returnKeyType="search" onSubmitEditing={submit} />
-      </NavyHeader>
-      {!trending.data ? <Loading error={trending.error} /> : <ProductGrid products={trending.data.slice(0, 8)} header={header} />}
-    </View>
-  );
+  if (!trending.data) return <Loading error={trending.error} />;
+  return <ProductGrid products={trending.data.slice(0, 8)} header={header} />;
 }

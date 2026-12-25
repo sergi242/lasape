@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSession } from '../session';
-import { Button, Chip, Input, Logo, s, Screen, useAction } from '../ui';
+import { useTheme } from '../theme';
+import { Button, Chip, Input, Logo, Screen, useAction, Text } from '../ui';
 import type { Role } from '../types';
 
 const ROLES: [Role, string][] = [['buyer', 'Client'], ['seller', 'Vendeur'], ['courier', 'Livreur']];
 
 export default function Login() {
+  const { s } = useTheme();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
   const { signIn } = useSession();
   const [creating, setCreating] = useState(mode === 'register');

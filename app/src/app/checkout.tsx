@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '../api';
 import { money, useSession } from '../session';
-import { Button, colors, Icon, Input, Loading, notify, RequireUser, Row, s, Screen, useAction, useLoad } from '../ui';
+import { useTheme } from '../theme';
+import { Button, Icon, Input, Loading, notify, RequireUser, Row, Screen, useAction, useLoad, Text } from '../ui';
 import type { CartItem } from '../types';
 
 const STEPS = ['Livraison', 'Paiement', 'Vérification'];
 
 function Checkout() {
+  const { colors, s } = useTheme();
   const { ids } = useLocalSearchParams<{ ids: string }>();
   const { config, user, reload, setCart } = useSession();
   const variantIds = (ids ?? '').split(',').map(Number);
@@ -44,6 +46,7 @@ function Checkout() {
       footer={
         <Button
           title={step === 2 ? `Payer • ${money(total, config.currency)}` : 'Continuer'}
+          variant={step === 2 ? 'momo' : 'primary'}
           disabled={busy || !valid}
           onPress={() => (step === 2 ? pay() : setStep(step + 1))}
         />
@@ -73,7 +76,7 @@ function Checkout() {
               <Icon name="checkmark-circle" color={colors.accent} />
               <Text style={{ fontWeight: '700' }}>MTN Mobile Money</Text>
             </View>
-            <Text style={{ backgroundColor: colors.yellow, fontWeight: '900', fontSize: 11, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' }}>MoMo</Text>
+            <Text style={{ backgroundColor: '#ffc21a', color: '#14120a', fontWeight: '900', fontSize: 11, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' }}>MoMo</Text>
           </View>
           <View style={[s.card, s.between, { opacity: 0.5 }]}>
             <View style={s.row}>

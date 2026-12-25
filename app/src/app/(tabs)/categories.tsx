@@ -1,12 +1,14 @@
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { api } from '../../api';
 import { ICONS } from '../../categories';
-import { CartButton, Chip, colors, Icon, Loading, Photo, s, Screen, useLoad } from '../../ui';
+import { useTheme } from '../../theme';
+import { CartButton, Chip, Icon, Loading, Photo, Screen, useLoad, Text } from '../../ui';
 import { Tabs } from 'expo-router/js-tabs';
 import type { Category } from '../../types';
 
 export default function Categories() {
+  const { colors, s } = useTheme();
   const { data, error } = useLoad(() => api<Category[]>('/categories'));
   const columns = useWindowDimensions().width >= 600 ? 4 : 2;
   if (!data) return <Loading error={error} />;
@@ -20,7 +22,7 @@ export default function Categories() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5 }}>
         {data.map((c) => (
           <Pressable key={c.id} accessibilityLabel={`Catégorie ${c.name}`} style={{ width: `${100 / columns}%`, padding: 5 }} onPress={() => router.push(`/products?category=${c.id}`)}>
-            <View style={{ backgroundColor: colors.soft, borderRadius: 16, padding: 10, alignItems: 'center', gap: 8 }}>
+            <View style={{ backgroundColor: colors.card, borderRadius: 20, padding: 10, alignItems: 'center', gap: 8 }}>
               {c.image ? (
                 <Photo uri={c.image} style={{ width: '100%', aspectRatio: 1.2, borderRadius: 10 }} />
               ) : (

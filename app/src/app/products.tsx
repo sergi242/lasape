@@ -3,7 +3,8 @@ import { View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { api } from '../api';
 import { ProductGrid } from '../ProductGrid';
-import { CartButton, Chip, colors, Input, Loading, s, useLoad } from '../ui';
+import { useTheme } from '../theme';
+import { CartButton, Chip, Input, Loading, useLoad } from '../ui';
 import type { Category, Product } from '../types';
 
 const SORTS = [['new', 'Nouveautés'], ['price_asc', 'Prix croissant'], ['price_desc', 'Prix décroissant']] as const;
@@ -13,6 +14,7 @@ const PRICES: [string, number | undefined, number | undefined][] = [
 ];
 
 export default function Products() {
+  const { colors, s } = useTheme();
   const params = useLocalSearchParams<{ search?: string; category?: string }>();
   const [search, setSearch] = useState(params.search ?? '');
   const [query, setQuery] = useState(params.search ?? '');

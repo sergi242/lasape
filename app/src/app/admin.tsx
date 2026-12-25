@@ -1,9 +1,11 @@
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { api } from '../api';
-import { Button, Loading, RequireUser, s, Screen, useAction, useLoad } from '../ui';
+import { useTheme } from '../theme';
+import { Button, Loading, RequireUser, Screen, useAction, useLoad, Text } from '../ui';
 import type { User } from '../types';
 
 function Admin() {
+  const { s } = useTheme();
   const { data, error, reload } = useLoad(() => api<User[]>('/admin/couriers'));
   const { busy, run } = useAction();
   if (!data) return <Loading error={error} />;

@@ -6,7 +6,7 @@ import EmbeddedPostgres from 'embedded-postgres';
 import bcrypt from 'bcryptjs';
 
 const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
-const dir = path('../.demo/');
+const dir = path('../.demo-v2/');
 const dataDir = `${dir}db`;
 mkdirSync(`${dir}uploads`, { recursive: true });
 const secretFile = `${dir}secret`;
@@ -58,24 +58,27 @@ if (!(await q('SELECT 1 FROM users LIMIT 1')).length) {
       name, phone, hash, role, role === 'seller' ? 'Marché Total, Bacongo' : null,
     ]);
   const [seller] = await q(`SELECT id FROM users WHERE role='seller'`);
-  const products: [string, string, number, string][] = [
-    ['Chemise en pagne', 'Homme', 7500, 'chemise'],
-    ['Robe wax soirée', 'Femme', 12000, 'robe'],
-    ['Sac cabas cuir', 'Sacs', 18000, 'sac'],
-    ['Pantalon chino', 'Homme', 9000, 'pantalon'],
-    ['Boubou brodé', 'Traditionnel & Pagne', 22000, 'boubou'],
-    ['T-shirt basique', 'Homme', 3500, 'tshirt'],
+  const sizes = { costume: ['48', '50', '52'], pointure: ['37', '38', '39'], unique: ['Unique'], vetement: ['M', 'L', 'XL'] };
+  const products: [string, string, number, string, keyof typeof sizes, number?][] = [
+    ['Cravate Violette', 'Accessoires', 3500, 'cravate-violette', 'unique'],
+    ['Robe de fête fillette', 'Enfant', 9000, 'robe-fillette', 'vetement'],
+    ['Haut Corail', 'Femme', 7500, 'haut-corail', 'vetement', 9500],
+    ['Chapeau Fedora', 'Accessoires', 8000, 'chapeau-fedora', 'unique'],
+    ['Sandales Vertes', 'Chaussures', 15000, 'sandales-vertes', 'pointure'],
+    ['Sandales Dorées', 'Chaussures', 18000, 'sandales-dorees', 'pointure', 24000],
+    ['Sac Gris Perle', 'Sacs', 14000, 'sac-gris', 'unique'],
+    ['Sac brodé Violette', 'Sacs', 12500, 'sac-brode', 'unique'],
+    ['Costume Noir', 'Homme', 55000, 'costume-noir', 'costume'],
+    ['Costume Prune', 'Homme', 45000, 'costume-prune', 'costume', 60000],
   ];
-  for (const [title, category, price, image] of products) {
-    copyFileSync(path(`../demo/${image}.png`), `${dir}uploads/${image}.png`);
+  for (const [title, category, price, image, size, oldPrice] of products) {
+    copyFileSync(path(`../demo/${image}.jpg`), `${dir}uploads/${image}.jpg`);
     const [p] = await q(
-      `INSERT INTO products (seller_id, category_id, title, description, price, images)
-       VALUES ($1, (SELECT id FROM categories WHERE name=$2), $3, 'Coupe confortable, tissu de qualité.', $4, $5) RETURNING id`,
-      [seller.id, category, title, price, [`/uploads/${image}.png`]],
+      `INSERT INTO products (seller_id, category_id, title, description, price, old_price, images)
+       VALUES ($1, (SELECT id FROM categories WHERE name=$2), $3, 'Article de démonstration.', $4, $5, $6) RETURNING id`,
+      [seller.id, category, title, price, oldPrice ?? null, [`/uploads/${image}.jpg`]],
     );
-    if (['robe', 'sac', 'chemise'].includes(image)) await q('UPDATE products SET old_price=$1 WHERE id=$2', [Math.round(price * 1.3), p.id]);
-    for (const size of ['M', 'L', 'XL'])
-      await q(`INSERT INTO variants (product_id, size, color, stock) VALUES ($1,$2,'Original',10)`, [p.id, size]);
+    for (const x of sizes[size]) await q(`INSERT INTO variants (product_id, size, color, stock) VALUES ($1,$2,'Original',10)`, [p.id, x]);
   }
 }
 
