@@ -1,5 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
@@ -21,6 +22,8 @@ export async function buildApp({ logger = true } = {}) {
   await app.register(rateLimit, { global: false });
   await app.register(multipart, { limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
   await app.register(fastifyStatic, { root: resolve(config.uploadDir), prefix: '/uploads/' });
+  // Application d'administration, distincte de l'application mobile.
+  await app.register(fastifyStatic, { root: fileURLToPath(new URL('../../admin', import.meta.url)), prefix: '/back-office/', decorateReply: false });
 
   app.setErrorHandler((err: any, req, reply) => {
     if (err instanceof ZodError) return reply.code(400).send({ error: err.issues[0].message, field: err.issues[0].path.join('.') });

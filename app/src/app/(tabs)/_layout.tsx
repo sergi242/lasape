@@ -18,7 +18,6 @@ const HOME: Record<Role, Tab> = {
   buyer: tab('index', 'Accueil', 'home'),
   seller: tab('index', 'Tableau', 'stats-chart', 'Ma boutique'),
   courier: tab('index', 'Courses', 'navigate', 'Courses disponibles'),
-  admin: tab('index', 'Livreurs', 'shield-checkmark', 'Validation des livreurs'),
 };
 // Chaque rôle n'a que ses propres onglets.
 const TABS: Record<Role, Tab[]> = {
@@ -32,7 +31,6 @@ const TABS: Record<Role, Tab[]> = {
     tab('catalog', 'Articles', 'shirt', 'Mes articles'),
   ],
   courier: [tab('runs', 'Mes courses', 'bicycle', 'Mes courses')],
-  admin: [],
 };
 const ACCOUNT = tab('account', 'Compte', 'person');
 

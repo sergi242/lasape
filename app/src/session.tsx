@@ -21,6 +21,9 @@ type Session = {
 const Ctx = createContext<Session>(null!);
 export const useSession = () => useContext(Ctx);
 
+// Les administrateurs ont leur propre application (dossier admin/).
+const isAppUser = (u: User) => ['buyer', 'seller', 'courier'].includes(u.role);
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
@@ -55,7 +58,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const reload = async () => {
     if (!(await tokenStore.get())) return setUser(null);
     try {
-      setUser(await api<User>('/me'));
+      const me = await api<User>('/me');
+      if (!isAppUser(me)) await tokenStore.set(null);
+      setUser(isAppUser(me) ? me : null);
     } catch (e) {
       // On ne déconnecte que si le serveur refuse le jeton, pas sur une coupure réseau.
       if ((e as Error).message === 'Connexion requise') {
@@ -72,6 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signIn: Session['signIn'] = async (path, body) => {
     const res = await api<{ token: string; user: User }>(path, 'POST', body);
+    if (!isAppUser(res.user)) throw new Error('Ce compte s’utilise dans l’application d’administration.');
     await tokenStore.set(res.token);
     setUser(res.user);
   };

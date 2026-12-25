@@ -70,6 +70,7 @@ test('parcours complet : vente, paiement MoMo, livraison, avis', async () => {
   const [d] = paid.deliveries;
   assert.equal((await call('POST', `/seller/deliveries/${d.id}/ready`, seller.token)).status, 200);
   assert.equal((await call('GET', '/courier/available', courier.token)).status, 403);
+  assert.equal((await app.inject({ url: '/back-office/' })).statusCode, 200);
   const admin = (await call('POST', '/auth/login', undefined, { phone: '+242060000001', password: 'adminpass123' })).body;
   await call('PUT', `/admin/couriers/${courier.user.id}`, admin.token, { approved: true });
   const available = (await call('GET', '/courier/available', courier.token)).body;

@@ -6,7 +6,7 @@ import { useTheme } from '../../theme';
 import { Button, Icon, IconName, RequireUser, useAction, WaxStrip, Text } from '../../ui';
 import type { Role } from '../../types';
 
-const ROLE_NAMES: Record<Role, string> = { buyer: 'Client', seller: 'Vendeur', courier: 'Livreur', admin: 'Administrateur' };
+const ROLE_NAMES: Record<Role, string> = { buyer: 'Client', seller: 'Vendeur', courier: 'Livreur' };
 
 function Item({ icon, title, badge, onPress }: { icon: IconName; title: string; badge?: number; onPress: () => void }) {
   const { colors, s } = useTheme();

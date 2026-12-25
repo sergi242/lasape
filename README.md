@@ -15,7 +15,7 @@ Puis ouvrir http://localhost:8081. Comptes (mot de passe `demo1234`) :
 
 | Rôle | Téléphone |
 |---|---|
-| Admin | `+242060000001` |
+| Admin (application séparée) | `+242060000001` |
 | Vendeur | `+242060000002` |
 | Client | `+242060000003` |
 | Livreur | `+242060000004` |
@@ -57,7 +57,8 @@ npm test
 
 ## Ce qui est fait
 
-- Comptes client, vendeur, livreur (validé par l'admin), administrateur
+- Une application mobile (Android, iOS) pour client, vendeur et livreur (validé par l'administration)
+- Administration séparée : page web `admin/`, servie par le serveur sur http://localhost:3000/back-office/
 - Rôle choisi à l'inscription ; chaque rôle n'a que ses écrans (client : achat ; vendeur : tableau, commandes, articles ; livreur : courses), et l'API refuse le reste
 - Vendeur : articles avec photos, catégorie, tailles, couleurs, stock ; commandes à préparer ; gains
 - Client : recherche, catégories, tri, favoris, panier, commande, paiement MoMo, suivi, avis

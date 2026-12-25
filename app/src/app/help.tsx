@@ -21,7 +21,6 @@ const FAQ: Record<Role, [string, string][]> = {
     ['Quand puis-je livrer ?', 'Dès que l’administrateur a validé votre compte.'],
     ['Comment terminer une course ?', 'Demandez au client son code à 6 chiffres et saisissez-le.'],
   ],
-  admin: [['Valider un livreur', 'Vérifiez son identité avant de toucher « Valider ».']],
 };
 
 export default function Help() {

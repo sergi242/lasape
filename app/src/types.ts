@@ -1,4 +1,4 @@
-export type Role = 'buyer' | 'seller' | 'courier' | 'admin';
+export type Role = 'buyer' | 'seller' | 'courier';
 export type User = { id: number; name: string; phone: string; role: Role; approved: boolean; address: string | null };
 export type Category = { id: number; name: string; image: string | null };
 export type Notification = { id: number; message: string; order_id: number | null; read: boolean; created_at: string };

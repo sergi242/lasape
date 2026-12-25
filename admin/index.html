@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Sape — Administration</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff8ee; --card:#fff; --ink:#2a1a12; --soft:#8d7b6e; --line:#f0e3d3; --main:#0f6b52; --onMain:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1512; --card:#18211d; --ink:#f3ecdd; --soft:#93a098; --line:#28342f; --main:#d8b36a; --onMain:#10160f; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px system-ui, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:24px 16px; }
+  form, li { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  form { display:grid; gap:10px; }
+  ul { list-style:none; padding:0; display:grid; gap:10px; }
+  li { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+  small { display:block; color:var(--soft); }
+  input, button { font:inherit; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); color:var(--ink); }
+  button { background:var(--main); border-color:var(--main); color:var(--onMain); font-weight:600; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--main); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>La Sape — Administration</h1>
+  <p id="message" role="alert"></p>
+  <form id="login">
+    <input name="phone" placeholder="Téléphone" autocomplete="username" required>
+    <input name="password" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+    <button>Se connecter</button>
+  </form>
+  <section id="panel" hidden>
+    <h2>Livreurs</h2>
+    <p><button id="refresh" class="secondary">Actualiser</button> <button id="logout" class="secondary">Se déconnecter</button></p>
+    <ul id="couriers"></ul>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = sessionStorage.getItem('lasape_admin');
+
+async function api(path, method = 'GET', body) {
+  const res = await fetch(path, {
+    method,
+    headers: { ...(token && { Authorization: `Bearer ${token}` }), ...(body && { 'Content-Type': 'application/json' }) },
+    body: body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 || res.status === 403) logout();
+    throw new Error(data.error || 'Erreur serveur');
+  }
+  return data;
+}
+
+async function run(fn) {
+  $('message').textContent = '';
+  try { await fn(); } catch (e) { $('message').textContent = e.message; }
+}
+
+function logout() {
+  token = null;
+  sessionStorage.removeItem('lasape_admin');
+  $('login').hidden = false;
+  $('panel').hidden = true;
+}
+
+async function load() {
+  const couriers = await api('/admin/couriers');
+  $('login').hidden = true;
+  $('panel').hidden = false;
+  $('couriers').replaceChildren(...couriers.map((c) => {
+    const li = document.createElement('li');
+    const info = document.createElement('div');
+    const name = document.createElement('strong');
+    const detail = document.createElement('small');
+    const button = document.createElement('button');
+    name.textContent = c.name;
+    detail.textContent = `${c.phone} · ${c.approved ? 'validé' : 'en attente'}`;
+    info.append(name, detail);
+    button.textContent = c.approved ? 'Suspendre' : 'Valider';
+    if (c.approved) button.className = 'secondary';
+    button.onclick = () => run(async () => {
+      await api(`/admin/couriers/${c.id}`, 'PUT', { approved: !c.approved });
+      await load();
+    });
+    li.append(info, button);
+    return li;
+  }));
+  if (!couriers.length) $('couriers').textContent = 'Aucun livreur inscrit.';
+}
+
+$('login').onsubmit = (e) => {
+  e.preventDefault();
+  run(async () => {
+    const { token: t, user } = await api('/auth/login', 'POST', Object.fromEntries(new FormData(e.target)));
+    if (user.role !== 'admin') throw new Error('Réservé aux administrateurs.');
+    token = t;
+    sessionStorage.setItem('lasape_admin', t);
+    e.target.reset();
+    await load();
+  });
+};
+$('refresh').onclick = () => run(load);
+$('logout').onclick = logout;
+if (token) run(load);
+</script>
+</body>
+</html>

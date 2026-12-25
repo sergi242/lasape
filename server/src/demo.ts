@@ -87,6 +87,7 @@ await app.listen({ port: config.port, host: '0.0.0.0' });
 
 console.log(`\nAPI de démo prête sur le port ${config.port}. Comptes (mot de passe : ${PASSWORD}) :`);
 for (const [name, phone, role] of accounts) console.log(`  ${role.padEnd(8)} ${phone}  ${name}`);
+console.log('Administration (validation des livreurs) : http://localhost:3000/back-office/');
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const)
   process.once(signal, async () => {
